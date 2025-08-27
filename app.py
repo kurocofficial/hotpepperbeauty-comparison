@@ -196,9 +196,19 @@ def create_salon_analysis_prompt(url1, url2=None):
                         - 予約完了までの導線改善
 
                         【出力形式】
-                        各サイトについて上記項目の詳細比較分析と、予約ユーザー視点での具体的な改善提案、総合的な競争優位性の評価をまとめてください。
-
-                        最後に要約したサマリテキストも作成してください。"【サマリテキスト】"以下に改行も含めた3行～5行程度の文章で記載してください。
+                        必ず以下の順序で出力してください：
+                        
+                        【URL1分析結果】
+                        URL1について上記6項目の詳細分析
+                        
+                        【URL2分析結果】
+                        URL2について上記6項目の詳細分析
+                        
+                        【比較総合評価】
+                        両サイトの競争優位性の比較と改善提案
+                        
+                        【サマリテキスト】
+                        3行～5行程度の要約
                         """
         else:
             # 元の比較分析プロンプト
@@ -245,9 +255,19 @@ def create_salon_analysis_prompt(url1, url2=None):
                         - 衛生管理・安全性のアピール
 
                         【出力形式】
-                        各サイトについて上記6項目の強み・弱みを明確に示し、最後に総合的な競争優位性を評価してください。改善提案も含めて分析結果をまとめてください。
-
-                        最後に要約したサマリテキストも作成してください。"【サマリテキスト】"以下に改行も含めた3行～5行程度の文章で記載してください。
+                        必ず以下の順序で出力してください：
+                        
+                        【URL1分析結果】
+                        URL1について上記6項目の詳細分析
+                        
+                        【URL2分析結果】
+                        URL2について上記6項目の詳細分析
+                        
+                        【比較総合評価】
+                        両サイトの競争優位性の比較と改善提案
+                        
+                        【サマリテキスト】
+                        3行～5行程度の要約
                         """
 
     return prompt
@@ -1094,10 +1114,21 @@ if 'analysis_result' in st.session_state:
 
         # 分析結果から得点を抽出
         if current_url2:  # 比較分析の場合
-            # URL1とURL2の分析結果を分離（簡易的な分離処理）
-            analysis_parts = st.session_state['analysis_result'].split('URL2')
-            url1_analysis = analysis_parts[0] if len(analysis_parts) > 1 else st.session_state['analysis_result']
-            url2_analysis = analysis_parts[1] if len(analysis_parts) > 1 else st.session_state['analysis_result']
+            # URL1とURL2の分析結果を分離（改善版）
+            full_text = st.session_state['analysis_result']
+            
+            # 【URL1分析結果】と【URL2分析結果】で分離
+            url1_match = re.search(r'【URL1分析結果】(.*?)【URL2分析結果】', full_text, re.DOTALL)
+            url2_match = re.search(r'【URL2分析結果】(.*?)(?:【比較総合評価】|【サマリテキスト】|$)', full_text, re.DOTALL)
+            
+            if url1_match and url2_match:
+                url1_analysis = url1_match.group(1)
+                url2_analysis = url2_match.group(1)
+            else:
+                # フォールバック: 従来の方法
+                analysis_parts = full_text.split('URL2')
+                url1_analysis = analysis_parts[0] if len(analysis_parts) > 1 else full_text
+                url2_analysis = analysis_parts[1] if len(analysis_parts) > 1 else full_text
 
             # 店舗名・スタイリスト名を抽出
             url1_name = extract_site_name(current_url1, url1_analysis)
